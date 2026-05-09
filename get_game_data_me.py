@@ -1,0 +1,51 @@
+import os
+import json
+import shutil
+from subprocess import PIPE, run
+import sys
+
+GAME_DIR_PATTERN= "game"
+GAME_CODE_EXTENSION= ".go"
+GAME_COMPILE_COMMAND = ['go', 'build']
+
+def find_all_game_paths(source_path):
+    game_paths = []
+    for root, dirs, files in os.walk(source_path):
+        for directory in dirs:
+            if GAME_DIR_PATTERN in directory.lower():
+                path = os.path.join(source_path,directory)
+                game_paths.append(path)
+        break
+    return game_paths
+
+def get_name_from_paths(paths, to_strip):
+    new_names =[]
+    for path in paths:
+        game_dir_name=os.path.basename(path)
+        new_dir_name =game_dir_name.replace(to_strip, "")
+        new_names.append(new_dir_name)
+    return new_names
+
+if __name__ =="__main__":
+
+    if len(sys.argv) != 3:
+        raise Exception("You must pass a source and target directory - only.")
+
+    source = sys.argv[1]
+    target = sys.argv[2]
+    
+    cwd= os.getcwd()
+
+    source_path = os.path.join(cwd,source)
+    target_path = os.path.join(cwd,target)
+
+    if not os.path.exists(source_path):
+        raise Exception("Source directory does not exist")
+    if not os.path.exists(target_path):
+        os.mkdir(target_path)
+    
+    game_paths = find_all_game_paths(source_path) 
+
+    target_game_dirs = get_name_from_paths(game_paths, "_game")
+
+    print(target_game_dirs)
