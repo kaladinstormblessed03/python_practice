@@ -26,6 +26,43 @@ def get_name_from_paths(paths, to_strip):
         new_names.append(new_dir_name)
     return new_names
 
+def copy_and_overwrite(source, dest):
+    if os.path.exists(dest):
+        shutil.rmtree(dest)
+    shutil.copytree(source,dest)
+
+def compile_game_code(path):
+    code_file_name = None
+    for root, dirs, files in os.walk(path):
+        for file in files:
+            if file.endswith(GAME_CODE_EXTENSION):
+                code_file_name = file
+                break
+
+        break
+
+    if code_file_name is None:
+        return
+
+    command = GAME_COMPILE_COMMAND + [code_file_name]
+    run_command(command, path)
+
+
+def run_command(command, path):
+    cwd = os.getcwd()
+    os.chdir(path)
+
+    result = run(command, stdout=PIPE, stdin=PIPE, universal_newlines=True)
+    print("compile result", result)
+
+    os.chdir(cwd)
+
+def json_metadata_file(path, game_dirs):
+    data = {"gameNames":game_dirs, "NumberOfGames" : len(game_dirs)}
+    with open(path, "w") as f:
+        json.dump(data,f)
+
+
 if __name__ =="__main__":
 
     if len(sys.argv) != 3:
@@ -48,4 +85,17 @@ if __name__ =="__main__":
 
     target_game_dirs = get_name_from_paths(game_paths, "_game")
 
-    print(target_game_dirs)
+    for src_path, dest in zip(game_paths, target_game_dirs):
+        dest_path = os.path.join(target_path,dest)
+        copy_and_overwrite(src_path, dest_path)
+        compile_game_code(dest_path)
+    
+    json_path = os.path.join(target_path, "metadata.json")
+    json_metadata_file(json_path, target_game_dirs)
+    
+
+
+
+
+
+    
